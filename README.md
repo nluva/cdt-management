@@ -1,4 +1,4 @@
-# CDT-Management（本机流量上报分支）
+# CDT-Management（本机流量上报改版）
 
 > **这是 [`BeacherZ/cdt-management`](https://github.com/BeacherZ/cdt-management) 的修改版。**
 > 原项目的安装命令是
