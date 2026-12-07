@@ -1,6 +1,6 @@
 services:
   cdt-management:
-    image: ghcr.io/beacherz/cdt-management:latest
+    image: ghcr.io/nluva/cdt-management:latest
     container_name: cdt-management
     restart: unless-stopped
     init: true

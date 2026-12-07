@@ -187,7 +187,7 @@ curl -fsSL https://raw.githubusercontent.com/BeacherZ/cdt-management/main/instal
 ```yaml
 services:
   cdt-management:
-    image: ghcr.io/beacherz/cdt-management:latest
+    image: ghcr.io/nluva/cdt-management:latest
     container_name: cdt-management
     restart: unless-stopped
     init: true
@@ -223,13 +223,13 @@ docker run -d --name cdt-management --restart unless-stopped --init \
   -e TZ=Asia/Shanghai \
   -e CDT_DATA_DIR=/data \
   -v /opt/docker/cdt-management:/data \
-  ghcr.io/beacherz/cdt-management:latest
+  ghcr.io/nluva/cdt-management:latest
 ```
 
 **升级**：
 
 ```bash
-docker pull ghcr.io/beacherz/cdt-management:latest
+docker pull ghcr.io/nluva/cdt-management:latest
 docker rm -f cdt-management
 # 再把上面那条 docker run 原样粘一次，挂载目录不动，数据不会丢
 ```
@@ -357,12 +357,12 @@ Bot Token 填了没反应？整串原样粘贴（如 `123456789:AAH…`），冒
 和上游一样，换成本仓库的地址即可：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<你的账号>/cdt-management/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/nluva/cdt-management/main/install.sh | bash
 ```
 
 机器端（只给需要踩边的那一两台装）：
 
 ```bash
 CDT_TRAFFIC_TOKEN=<面板给的 token> CDT_INSTANCE_ID=<实例 ID> \
-  bash <(curl -fsSL https://<你的域名>/dl/install-cdt-agent.sh)
+  bash <(curl -fsSL https://822229.xyz/dl/install-cdt-agent.sh)
 ```
