@@ -37,6 +37,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY --from=frontend /src/app/static ./app/static
 COPY docker-entrypoint.py ./docker-entrypoint.py
+# 机器端上报脚本由面板自己下发（/agent.sh），不依赖第三方站点
+COPY scripts ./scripts
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin cdt \
     && mkdir -p /data \

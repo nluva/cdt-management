@@ -8,6 +8,7 @@ import ipaddress
 import json
 import logging
 import math
+import os
 import threading
 import time
 from typing import Any
@@ -566,6 +567,10 @@ def server_summary(
         "traffic_percent": round((used or 0) / quota * 100, 2) if used is not None else None,
         "instance_status": server.get("instance_status") or "Unknown",
         "stop_mode": repo.normalize_stop_mode(server.get("stop_mode")),
+        # 流量来源 / 计费口径必须回给前端，否则编辑弹窗拿不到原值，
+        # 一保存就把 local 覆盖回 api（注意：这两行漏过一次，别再漏）
+        "traffic_source": str(server.get("traffic_source") or "api"),
+        "traffic_calc": str(server.get("traffic_calc") or "max"),
         "stopped_mode": server.get("stopped_mode") or "",
         "public_ip": server.get("public_ip") or "",
         "traffic_checked_at": server.get("traffic_checked_at") or 0,
@@ -673,6 +678,39 @@ def register(app: FastAPI) -> None:
     @app.get("/api/health")
     def health():  # noqa: ANN202
         return {"status": "ok", "version": settings.VERSION}
+
+    @app.get("/api/v1/local-traffic/agent-command")
+    def agent_command(
+        request: Request, server_id: int, user: str = Depends(require_admin)  # noqa: ANN001, ARG001
+    ):  # noqa: ANN202
+        """给某台机器生成一行安装命令（带 token 和实例 ID），复制到那台机上就能跑。"""
+        from . import local_traffic as _lt
+
+        server = repo.get_server(int(server_id))
+        if not server:
+            raise ValueError("服务器不存在")
+        instance_id = str(server.get("instance_id") or "")
+        base = str(request.base_url).rstrip("/")
+        command = (
+            f"curl -fsSL {base}/agent.sh | "
+            f"CDT_TRAFFIC_TOKEN={_lt.TOKEN} CDT_INSTANCE_ID={instance_id} bash"
+        )
+        return {
+            "command": command,
+            "token": _lt.TOKEN,
+            "instance_id": instance_id,
+            "fresh_seconds": _lt.FRESH_SECONDS,
+        }
+
+    @app.get("/agent.sh")
+    def agent_script():  # noqa: ANN202
+        """机器端上报脚本。面板自己发，不依赖外部站点。"""
+        from fastapi.responses import FileResponse
+
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "cdt-agent.sh")
+        if not os.path.exists(path):
+            raise HTTPException(status_code=404, detail="脚本未随镜像打包")
+        return FileResponse(path, media_type="text/plain; charset=utf-8")
 
     @app.post("/api/v1/local-traffic")
     async def local_traffic_report(request: Request):  # noqa: ANN202

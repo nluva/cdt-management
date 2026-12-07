@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Globe2, KeyRound, MapPin, Server, TriangleAlert } from 'lucide-react'
-import { post } from '../api'
+import { api, post } from '../api'
 import { DEFAULT_REGION, GROUP_ORDER, poolOf, regionsFor } from '../regions'
 import type { Server as ServerType, SiteType, StopMode, TrafficCalc, TrafficSource } from '../types'
 import { Modal, Segmented } from './ui'
@@ -67,6 +67,24 @@ export default function ServerDialog({
   const [badField, setBadField] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmStop, setConfirmStop] = useState(false)
+  // 本机上报的安装命令（面板生成，带 token 和实例 ID）
+  const [installCmd, setInstallCmd] = useState('')
+  const [cmdBusy, setCmdBusy] = useState(false)
+
+  async function loadInstallCommand() {
+    if (!form.id) return
+    setCmdBusy(true)
+    try {
+      const data = await api<{ command: string }>(
+        `/api/v1/local-traffic/agent-command?server_id=${form.id}`,
+      )
+      setInstallCmd(data.command)
+    } catch (err) {
+      setInstallCmd(err instanceof Error ? err.message : '生成失败')
+    } finally {
+      setCmdBusy(false)
+    }
+  }
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((current) => ({ ...current, [key]: value }))
@@ -365,6 +383,34 @@ export default function ServerDialog({
           阿里云接口是账号级合计、延迟以小时计；本机上报由机器上的 agent 每分钟报一次，
           延迟降到分钟级，需要在那台机器上装 agent。
         </div>
+        {form.traffic_source === 'local' && (
+          <div style={{ marginTop: 8 }}>
+            {form.id ? (
+              <button type="button" className="btn" disabled={cmdBusy} onClick={loadInstallCommand}>
+                {cmdBusy ? '生成中…' : installCmd ? '重新生成安装命令' : '生成安装命令'}
+              </button>
+            ) : (
+              <div className="hint">先保存这台实例，再回来生成安装命令。</div>
+            )}
+            {installCmd && (
+              <pre
+                style={{
+                  marginTop: 8,
+                  padding: 10,
+                  borderRadius: 8,
+                  background: 'var(--surface-2, rgba(127,127,127,0.08))',
+                  fontSize: 12,
+                  lineHeight: 1.5,
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-all',
+                  userSelect: 'all',
+                }}
+              >
+                {installCmd}
+              </pre>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="field">

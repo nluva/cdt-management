@@ -18,7 +18,36 @@ from typing import Optional
 
 from . import db
 
-TOKEN = os.environ.get("CDT_LOCAL_TRAFFIC_TOKEN", "").strip()
+def _load_token() -> str:
+    """上报 token：环境变量优先，否则在数据目录里生成一次并记住。
+
+    以前要求管理员自己 -e 一个环境变量，装面板和装 agent 都得手工对一遍，
+    容易对错也容易忘。现在面板自己生成，agent 端用「生成安装命令」一键拿到。
+    """
+    env = os.environ.get("CDT_LOCAL_TRAFFIC_TOKEN", "").strip()
+    if env:
+        return env
+    data_dir = os.environ.get("CDT_DATA_DIR", "/data")
+    path = os.path.join(data_dir, "local_traffic.token")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            token = fh.read().strip()
+        if token:
+            return token
+    except OSError:
+        pass
+    token = os.urandom(24).hex()
+    try:
+        os.makedirs(data_dir, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(token)
+    except OSError:
+        pass
+    return token
+
+
+TOKEN = _load_token()
 FRESH_SECONDS = max(120, int(os.environ.get("CDT_LOCAL_TRAFFIC_FRESH", "1800")))
 
 
