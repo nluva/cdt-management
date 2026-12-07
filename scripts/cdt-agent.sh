@@ -5,6 +5,56 @@
 # 想手动试一次：. /etc/default/cdt-agent; cdt-agent.sh
 set -euo pipefail
 
+ENV_FILE=/etc/default/cdt-agent
+TARGET=/usr/local/bin/cdt-agent.sh
+
+# ── 一、带参数跑 = 安装模式 ────────────────────────────────────────────
+#   curl -fsSL https://<面板>/agent.sh | \
+#     CDT_TRAFFIC_TOKEN=... CDT_INSTANCE_ID=... CDT_REPORTER_URL=https://<面板> bash
+# 装完接着就报一次；之后 cron 每分钟跑 /usr/local/bin/cdt-agent.sh（不带参数，只上报）。
+if [ -n "${CDT_TRAFFIC_TOKEN:-}" ] && [ -n "${CDT_INSTANCE_ID:-}" ]; then
+    [ "$(id -u)" = "0" ] || { echo "请用 root 跑（sudo -i 或 root 下执行）" >&2; exit 1; }
+    REPORTER="${CDT_REPORTER_URL:-https://cdt.nluva.com}"
+
+    echo "==> 保存 agent 到 $TARGET"
+    curl -fsSL "$REPORTER/agent.sh" -o "$TARGET" || {
+        echo "取 agent 本体失败：$REPORTER/agent.sh" >&2
+        exit 1
+    }
+    chmod +x "$TARGET"
+
+    if ! command -v vnstat >/dev/null 2>&1; then
+        echo "==> 安装 vnstat"
+        if command -v apt-get >/dev/null 2>&1; then
+            DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq vnstat python3-minimal >/dev/null 2>&1 || true
+        elif command -v dnf >/dev/null 2>&1; then
+            dnf install -y -q vnstat python3 >/dev/null 2>&1 || true
+        elif command -v yum >/dev/null 2>&1; then
+            yum install -y -q vnstat python3 >/dev/null 2>&1 || true
+        fi
+    fi
+    command -v vnstat >/dev/null 2>&1 || { echo "vnstat 装不上，先手动装：apt install vnstat" >&2; exit 1; }
+    systemctl enable --now vnstat >/dev/null 2>&1 || true
+
+    echo "==> 写配置 $ENV_FILE"
+    umask 077
+    cat >"$ENV_FILE" <<EOF
+CDT_REPORTER_URL=$REPORTER
+CDT_TRAFFIC_TOKEN=$CDT_TRAFFIC_TOKEN
+CDT_INSTANCE_ID=$CDT_INSTANCE_ID
+EOF
+    chmod 600 "$ENV_FILE"
+
+    echo "==> 配置 cron（每分钟一次）"
+    LINE='* * * * * . /etc/default/cdt-agent; /usr/local/bin/cdt-agent.sh >/dev/null 2>&1'
+    { crontab -l 2>/dev/null | grep -v 'cdt-agent.sh' || true; echo "$LINE"; } | crontab -
+    if ! pgrep -x cron >/dev/null 2>&1 && ! pgrep -x crond >/dev/null 2>&1; then
+        systemctl enable --now cron >/dev/null 2>&1 || systemctl enable --now crond >/dev/null 2>&1 || true
+    fi
+    echo "==> 安装完成，下面立刻上报一次"
+fi
+
 # 允许把配置放在 /etc/default/cdt-agent 里
 if [ -r /etc/default/cdt-agent ]; then
     # shellcheck disable=SC1091

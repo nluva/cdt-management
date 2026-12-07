@@ -692,7 +692,7 @@ def register(app: FastAPI) -> None:
         instance_id = str(server.get("instance_id") or "")
         base = str(request.base_url).rstrip("/")
         command = (
-            f"curl -fsSL {base}/install-cdt-agent.sh | "
+            f"curl -fsSL {base}/agent.sh | "
             f"CDT_TRAFFIC_TOKEN={_lt.TOKEN} CDT_INSTANCE_ID={instance_id} "
             f"CDT_REPORTER_URL={base} bash"
         )
