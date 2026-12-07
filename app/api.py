@@ -692,8 +692,9 @@ def register(app: FastAPI) -> None:
         instance_id = str(server.get("instance_id") or "")
         base = str(request.base_url).rstrip("/")
         command = (
-            f"curl -fsSL {base}/agent.sh | "
-            f"CDT_TRAFFIC_TOKEN={_lt.TOKEN} CDT_INSTANCE_ID={instance_id} bash"
+            f"curl -fsSL {base}/install-cdt-agent.sh | "
+            f"CDT_TRAFFIC_TOKEN={_lt.TOKEN} CDT_INSTANCE_ID={instance_id} "
+            f"CDT_REPORTER_URL={base} bash"
         )
         return {
             "command": command,
@@ -702,15 +703,24 @@ def register(app: FastAPI) -> None:
             "fresh_seconds": _lt.FRESH_SECONDS,
         }
 
-    @app.get("/agent.sh")
-    def agent_script():  # noqa: ANN202
-        """机器端上报脚本。面板自己发，不依赖外部站点。"""
+    def _serve_script(name: str):  # noqa: ANN202
         from fastapi.responses import FileResponse
 
-        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "cdt-agent.sh")
+        root = os.path.dirname(os.path.dirname(__file__))
+        path = os.path.join(root, "scripts", name)
         if not os.path.exists(path):
-            raise HTTPException(status_code=404, detail="脚本未随镜像打包")
+            raise HTTPException(status_code=404, detail=f"{name} 未随镜像打包")
         return FileResponse(path, media_type="text/plain; charset=utf-8")
+
+    @app.get("/agent.sh")
+    def agent_script():  # noqa: ANN202
+        """上报脚本本体（每秒读 vnstat 的那段）。"""
+        return _serve_script("cdt-agent.sh")
+
+    @app.get("/install-cdt-agent.sh")
+    def agent_installer():  # noqa: ANN202
+        """机器端一键安装脚本（装 vnstat、写配置、配 cron）。"""
+        return _serve_script("install-cdt-agent.sh")
 
     @app.post("/api/v1/local-traffic")
     async def local_traffic_report(request: Request):  # noqa: ANN202
