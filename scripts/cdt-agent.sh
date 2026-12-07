@@ -14,14 +14,17 @@ TARGET=/usr/local/bin/cdt-agent.sh
 # 装完接着就报一次；之后 cron 每分钟跑 /usr/local/bin/cdt-agent.sh（不带参数，只上报）。
 if [ -n "${CDT_TRAFFIC_TOKEN:-}" ] && [ -n "${CDT_INSTANCE_ID:-}" ]; then
     [ "$(id -u)" = "0" ] || { echo "请用 root 跑（sudo -i 或 root 下执行）" >&2; exit 1; }
-    REPORTER="${CDT_REPORTER_URL:-https://cdt.nluva.com}"
+    REPORTER="${CDT_REPORTER_URL:?必须给 CDT_REPORTER_URL（面板地址）}"
+    # 正文一律从 GitHub 取，面板只负责收数。换分支/改仓库用 CDR_AGENT_RAW 覆盖。
+    RAW_URL="${CDT_AGENT_RAW:-https://raw.githubusercontent.com/nluva/cdt-management/main/scripts/cdt-agent.sh}"
 
-    echo "==> 保存 agent 到 $TARGET"
-    curl -fsSL "$REPORTER/agent.sh" -o "$TARGET" || {
-        echo "取 agent 本体失败：$REPORTER/agent.sh" >&2
+    echo "==> 保存 agent 到 $TARGET（源：$RAW_URL）"
+    curl -fsSL "$RAW_URL" -o "$TARGET" || {
+        echo "取 agent 本体失败：$RAW_URL" >&2
         exit 1
     }
     chmod +x "$TARGET"
+    # 存下来的这份以后由 cron 直接跑，不再联网取
 
     if ! command -v vnstat >/dev/null 2>&1; then
         echo "==> 安装 vnstat"

@@ -35,12 +35,15 @@ agent 读 `vnstat --json m` 的当月 `rx`/`tx`，两个数都上报，口径交
 编辑实例 → 流量来源选「本机上报」→ 点「生成安装命令」，面板会给出：
 
 ```bash
-curl -fsSL https://<面板域名>/agent.sh | \
+curl -fsSL https://raw.githubusercontent.com/nluva/cdt-management/main/scripts/cdt-agent.sh | \
   CDT_TRAFFIC_TOKEN=<面板自动生成> CDT_INSTANCE_ID=i-xxxx CDT_REPORTER_URL=https://<面板域名> bash
 ```
 
+正文一律从 GitHub 取（可用 `CDT_AGENT_RAW` 覆盖），面板端只负责收数——所以目标机器
+要能访问 `raw.githubusercontent.com`，这一点是刻意选的：脚本只有一份，改了不用重发镜像。
+
 - 一个脚本干两件事：带参数跑就是安装（存自己、装 vnstat、写 `/etc/default/cdt-agent`、配 cron），不带参数跑就只上报；cron 里跑的是不带参数的那条
-- 脚本随镜像从仓库里带出来（`scripts/cdt-agent.sh`），面板用 `GET /agent.sh` 下发，不依赖任何第三方站点，不依赖任何第三方站点；
+- 面板仍保留 `GET /agent.sh` 做兜底（同版本镜像里的副本），但命令默认走 GitHub，不依赖任何第三方站点；
 - token 不用手填：面板第一次启动时在数据目录生成 `local_traffic.token`（600），
   之后一直用它；要换就删掉这个文件重启。
 - 那台机器上什么都不用改，脚本自己装 vnstat、写 `/etc/default/cdt-agent`、配 cron。

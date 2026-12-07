@@ -691,8 +691,11 @@ def register(app: FastAPI) -> None:
             raise ValueError("服务器不存在")
         instance_id = str(server.get("instance_id") or "")
         base = str(request.base_url).rstrip("/")
+        raw = (
+            f"https://raw.githubusercontent.com/{settings.REPO}/main/scripts/cdt-agent.sh"
+        )
         command = (
-            f"curl -fsSL {base}/agent.sh | "
+            f"curl -fsSL {raw} | "
             f"CDT_TRAFFIC_TOKEN={_lt.TOKEN} CDT_INSTANCE_ID={instance_id} "
             f"CDT_REPORTER_URL={base} bash"
         )
