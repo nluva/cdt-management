@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Globe2, KeyRound, MapPin, Server, TriangleAlert } from 'lucide-react'
 import { post } from '../api'
 import { DEFAULT_REGION, GROUP_ORDER, poolOf, regionsFor } from '../regions'
-import type { Server as ServerType, SiteType, StopMode } from '../types'
+import type { Server as ServerType, SiteType, StopMode, TrafficCalc, TrafficSource } from '../types'
 import { Modal, Segmented } from './ui'
 import ConfirmDialog from './ConfirmDialog'
 
@@ -58,6 +58,8 @@ export default function ServerDialog({
       initialQuota,
     ),
     stop_mode: (server?.stop_mode ?? 'StopCharging') as StopMode,
+    traffic_source: (server?.traffic_source ?? 'api') as TrafficSource,
+    traffic_calc: (server?.traffic_calc ?? 'max') as TrafficCalc,
     remark: server?.remark ?? '',
   }))
   const [error, setError] = useState('')
@@ -346,6 +348,37 @@ export default function ServerDialog({
         <div className="hint">
           保活、换班休班、超限与手动关机的所有停机动作都按这里执行。普通停机仍按规格收费；
           本地盘 / 包年包月 / GPU 等规格不支持节省停机，会自动退化为普通停机。
+        </div>
+      </div>
+
+      <div className="field">
+        <label>流量来源</label>
+        <Segmented
+          value={form.traffic_source}
+          options={[
+            { value: 'api', label: '阿里云接口' },
+            { value: 'local', label: '本机上报' },
+          ]}
+          onChange={(value) => update('traffic_source', value as TrafficSource)}
+        />
+        <div className="hint">
+          阿里云接口是账号级合计、延迟以小时计；本机上报由机器上的 agent 每分钟报一次，
+          延迟降到分钟级，但需要在那台机器上装 agent。
+        </div>
+      </div>
+
+      <div className="field">
+        <label>计费口径</label>
+        <Segmented
+          value={form.traffic_calc}
+          options={[
+            { value: 'max', label: '上行/下行取大' },
+            { value: 'sum', label: '上下行相加' },
+          ]}
+          onChange={(value) => update('traffic_calc', value as TrafficCalc)}
+        />
+        <div className="hint">
+          只影响本机上报的算法。阿里云 CDT 接口自己就是出方向口径，不受这里影响。
         </div>
       </div>
 

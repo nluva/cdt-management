@@ -179,7 +179,7 @@ SERVER_COLUMNS = (
     "id, label, access_key_id, access_key_secret, region_id, site, instance_id, "
     "quota_gb, threshold_gb, remark, traffic_used, instance_status, stop_mode, stopped_mode, "
     "public_ip, traffic_checked_at, status_checked_at, monthly_cost, balance_amount, "
-    "billing_currency, billing_cycle, billing_updated_at, billing_error, created_at, sort_order"
+    "billing_currency, billing_cycle, billing_updated_at, billing_error, created_at, sort_order, traffic_source, traffic_calc"
 )
 
 # 站点取值只有两个；其余一律归一到中国站，避免脏数据流到 endpoint 解析里
@@ -293,7 +293,8 @@ def upsert_server(payload: dict[str, Any]) -> int:
     existing = (
         db.query_one(
             "SELECT access_key_id, access_key_secret, site, instance_id, stop_mode, "
-            "region_id, quota_gb, threshold_gb FROM servers WHERE id=?",
+            "region_id, quota_gb, threshold_gb, traffic_source, traffic_calc "
+            "FROM servers WHERE id=?",
             (server_id,),
         )
         if server_id
@@ -330,6 +331,15 @@ def upsert_server(payload: dict[str, Any]) -> int:
     stop_mode = (
         normalize_stop_mode(stop_mode_raw) if stop_mode_raw is not None else ""
     )
+    # 流量来源 / 计费口径：没传就沿用原值（老前端、curl 只改别处时不能被重置）
+    src_raw = payload.get("traffic_source")
+    calc_raw = payload.get("traffic_calc")
+    traffic_source = "" if src_raw is None else str(src_raw).strip().lower()
+    traffic_calc = "" if calc_raw is None else str(calc_raw).strip().lower()
+    if traffic_source and traffic_source not in ("api", "local"):
+        raise ValueError("流量来源只能是 api 或 local")
+    if traffic_calc and traffic_calc not in ("max", "sum"):
+        raise ValueError("计费口径只能是 max 或 sum")
 
     if not region:
         raise ValueError("地域不能为空")
@@ -345,6 +355,10 @@ def upsert_server(payload: dict[str, Any]) -> int:
         if stop_mode_raw is None:
             # 同理：只调用其它字段的接口不能把停机模式重置回默认
             stop_mode = normalize_stop_mode(existing["stop_mode"])
+        if not traffic_source:
+            traffic_source = str(existing["traffic_source"] or "api")
+        if not traffic_calc:
+            traffic_calc = str(existing["traffic_calc"] or "max")
         encrypted = security.encrypt(sk) if sk else existing["access_key_secret"]
         # 换了账号 / 实例 / 站点，旧账单就不是这台机器的了，必须清掉重查
         billing_changed = (
@@ -360,7 +374,8 @@ def upsert_server(payload: dict[str, Any]) -> int:
         )
         db.execute(
             "UPDATE servers SET label=?, access_key_id=?, access_key_secret=?, region_id=?, "
-            "site=?, instance_id=?, quota_gb=?, threshold_gb=?, remark=?, stop_mode=?"
+            "site=?, instance_id=?, quota_gb=?, threshold_gb=?, remark=?, stop_mode=?, "
+            "traffic_source=?, traffic_calc=?"
             + reset_billing
             + " WHERE id=?",
             (
@@ -374,6 +389,8 @@ def upsert_server(payload: dict[str, Any]) -> int:
                 threshold,
                 remark,
                 stop_mode,
+                traffic_source or "api",
+                traffic_calc or "max",
                 server_id,
             ),
         )
@@ -385,7 +402,8 @@ def upsert_server(payload: dict[str, Any]) -> int:
         raise ValueError("新建服务器必须填写 AccessKey Secret")
     return db.insert(
         "INSERT INTO servers(label, access_key_id, access_key_secret, region_id, site, instance_id, "
-        "quota_gb, threshold_gb, remark, stop_mode, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        "quota_gb, threshold_gb, remark, stop_mode, traffic_source, traffic_calc, created_at) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             label or ak[-6:],
             ak,
@@ -397,6 +415,8 @@ def upsert_server(payload: dict[str, Any]) -> int:
             threshold,
             remark,
             stop_mode or DEFAULT_STOP_MODE,
+            traffic_source or "api",
+            traffic_calc or "max",
             int(time.time()),
         ),
     )

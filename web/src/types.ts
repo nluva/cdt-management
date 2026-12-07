@@ -3,6 +3,12 @@ export type SiteType = 'china' | 'international'
 /** 停机模式：节省停机（不计规格费）/ 普通停机（照常收规格费） */
 export type StopMode = 'StopCharging' | 'Stop'
 
+/** 流量从哪来：api = 阿里云接口（账号级、小时级延迟）；local = 本机 agent（分钟级） */
+export type TrafficSource = 'api' | 'local'
+
+/** 计费口径：max = 上下行取大；sum = 上下行相加 */
+export type TrafficCalc = 'max' | 'sum'
+
 /** 服务器被哪个自动化流程托管；null 表示闲散机器，可随时手动开关机 */
 export type Managed = {
   kind: 'keepalive' | 'group' | 'balance'
@@ -78,6 +84,10 @@ export type Server = {
   instance_status: string
   /** 实例设置里选的停机模式：StopCharging 节省停机 / Stop 普通停机 */
   stop_mode: StopMode
+  /** 流量读数来源 */
+  traffic_source?: TrafficSource
+  /** 计费口径 */
+  traffic_calc?: TrafficCalc
   /** 阿里云返回的真实停机模式（选了节省停机但规格不支持时会是 KeepCharging） */
   stopped_mode: string
   public_ip: string

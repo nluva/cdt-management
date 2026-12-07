@@ -547,6 +547,18 @@ def get_traffic_gb(account: dict) -> float | None:
     """
     if settings.DRY_RUN:
         return float(_mock(account)["traffic"])
+    if str(account.get("traffic_source") or "api") == "local":
+        # 本机 agent 上报：只信这份数；过期视为读数不可用，不偷偷退回 API。
+        from . import local_traffic as _lt
+
+        total = _lt.get(
+            str(account.get("instance_id") or ""),
+            _lt.current_month(),
+            str(account.get("traffic_calc") or "max"),
+        )
+        if total is None:
+            return None
+        return total / (1024 ** 3)
     client = _client(account, CDT_REGION)
     try:
         details, complete = _cdt_traffic_details(client)

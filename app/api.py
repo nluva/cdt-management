@@ -674,6 +674,34 @@ def register(app: FastAPI) -> None:
     def health():  # noqa: ANN202
         return {"status": "ok", "version": settings.VERSION}
 
+    @app.post("/api/v1/local-traffic")
+    async def local_traffic_report(request: Request):  # noqa: ANN202
+        """本机 agent 上报本月上下行字节（凭 X-Traffic-Token，不需要登录会话）。"""
+        import hmac as _hmac
+
+        from . import local_traffic as _lt
+
+        if not _lt.TOKEN:
+            raise HTTPException(status_code=403, detail="未开启本地流量上报")
+        if not _hmac.compare_digest(request.headers.get("x-traffic-token", ""), _lt.TOKEN):
+            raise HTTPException(status_code=401, detail="token 不正确")
+        payload = await request.json()
+        instance_id = str(payload.get("instance_id") or "").strip()
+        if not instance_id:
+            raise ValueError("缺少 instance_id")
+        month = str(payload.get("month") or "").strip() or _lt.current_month()
+        rx = int(payload.get("rx") or 0)
+        tx = int(payload.get("tx") or 0)
+        raw_bytes = payload.get("bytes")
+        _lt.upsert(
+            instance_id,
+            month,
+            rx=rx,
+            tx=tx,
+            nbytes=int(raw_bytes) if raw_bytes is not None else None,
+        )
+        return {"status": "ok", "month": month, "rx": rx, "tx": tx}
+
     @app.get("/api/v1/system/init-status")
     def init_status():  # noqa: ANN202
         return {

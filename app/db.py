@@ -56,7 +56,11 @@ CREATE TABLE IF NOT EXISTS servers (
     billing_error       TEXT    NOT NULL DEFAULT '',
     created_at          INTEGER NOT NULL DEFAULT 0,
     -- 服务器在「服务器」页的手动排序权重，小的排前面；等于 id 时按添加顺序
-    sort_order          INTEGER NOT NULL DEFAULT 0
+    sort_order          INTEGER NOT NULL DEFAULT 0,
+    -- 流量读数来源：api = 阿里云 CDT 接口；local = 本机 agent 上报
+    traffic_source      TEXT    NOT NULL DEFAULT 'api',
+    -- 计费口径：max = 上/下行取大；sum = 上下行相加
+    traffic_calc        TEXT    NOT NULL DEFAULT 'max'
 );
 
 -- 单机保活：负责「停了就拉起来」，可限定运行时段与日期
@@ -370,6 +374,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
             "billing_updated_at": "INTEGER NOT NULL DEFAULT 0",
             "billing_error": "TEXT NOT NULL DEFAULT ''",
             "sort_order": "INTEGER NOT NULL DEFAULT 0",
+            "traffic_source": "TEXT NOT NULL DEFAULT 'api'",
+            "traffic_calc": "TEXT NOT NULL DEFAULT 'max'",
             "stop_mode": "TEXT NOT NULL DEFAULT 'StopCharging'",
         },
         "shift_members": {
@@ -420,6 +426,25 @@ def _migrate(conn: sqlite3.Connection) -> None:
         for name, ddl in columns.items():
             if name not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+
+    # 本机 agent 上报的流量：按实例 + 月份存上下行字节
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS local_traffic (
+            instance_id TEXT    NOT NULL,
+            month       TEXT    NOT NULL,
+            rx          INTEGER NOT NULL DEFAULT 0,
+            tx          INTEGER NOT NULL DEFAULT 0,
+            bytes       INTEGER NOT NULL DEFAULT 0,
+            updated_at  INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (instance_id, month)
+        )
+        """
+    )
+    for col in ("rx", "tx"):
+        have = {r[1] for r in conn.execute("PRAGMA table_info(local_traffic)")}
+        if col not in have:
+            conn.execute(f"ALTER TABLE local_traffic ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
 
     # 老库上 idx_dns_target 是「一个目标只能占一条记录」的 UNIQUE 索引，
     # 现在一个目标可以挂多条域名，必须把它拆掉，否则第二条绑不上。
