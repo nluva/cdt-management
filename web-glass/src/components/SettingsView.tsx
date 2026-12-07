@@ -15,7 +15,7 @@ import {
   TriangleAlert,
   UserRound,
 } from 'lucide-react'
-import { SLOW_TIMEOUT_MS, fetchLatestRelease, post } from '../api'
+import { SLOW_TIMEOUT_MS, post } from '../api'
 import type { Settings } from '../types'
 import { Segmented, Switch } from './ui'
 
@@ -1000,31 +1000,22 @@ export default function SettingsView({ settings, onSaved, onDirtyChange }: Props
 }
 
 function AboutPanel({ repo, version }: { repo: string; version: string }) {
-  const [latest, setLatest] = useState('')
+  // 本分支关掉了对上游 releases 的更新检查：不联网、不比对，
+  // 「检查更新」只回一次当前版本（永远显示「已是最新」）。
+  // 想恢复原行为：把下面 check 里换回 fetchLatestRelease(repo)。
+  const [latest, setLatest] = useState(version)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error] = useState('')
 
   async function check() {
-    if (!repo) {
-      setError('未配置仓库地址')
-      return
-    }
     setBusy(true)
-    setError('')
-    try {
-      setLatest(await fetchLatestRelease(repo))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '检查失败')
-    } finally {
-      setBusy(false)
-    }
+    setLatest(version)
+    setBusy(false)
   }
 
-  // 打开「关于」时自动查一次最新版本，无需手动点
   useEffect(() => {
-    if (repo) void check()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repo])
+    setLatest(version)
+  }, [version])
 
   const newer = Boolean(latest) && latest.replace(/^v/, '') !== version
   const repoUrl = repo ? `https://github.com/${repo}` : ''

@@ -90,22 +90,11 @@ export function del<T>(path: string, timeoutMs?: number): Promise<T> {
   return api<T>(path, { method: 'DELETE', timeoutMs })
 }
 
-export async function fetchLatestRelease(repo: string): Promise<string> {
-  const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), 5_000)
-  try {
-    const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-      headers: { Accept: 'application/vnd.github+json' },
-      credentials: 'omit',
-      cache: 'no-store',
-      signal: controller.signal,
-    })
-    const payload = (await response.json().catch(() => null)) as { tag_name?: unknown } | null
-    if (!response.ok || !payload || typeof payload.tag_name !== 'string') {
-      throw new Error('无法获取最新版本')
-    }
-    return payload.tag_name
-  } finally {
-    window.clearTimeout(timer)
-  }
+/**
+ * 本分支关掉了更新检查：不再请求 GitHub releases。
+ * 保留这个函数只是为了让调用点不用大改；返回空串表示「没有更新」。
+ * 恢复原行为：把函数体换回 fetch(`https://api.github.com/repos/${repo}/releases/latest`)。
+ */
+export async function fetchLatestRelease(_repo: string): Promise<string> {
+  return ''
 }
