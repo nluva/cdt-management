@@ -1,4 +1,10 @@
-# CDT-Management
+# CDT-Management（本机流量上报分支）
+
+> **这是 [`BeacherZ/cdt-management`](https://github.com/BeacherZ/cdt-management) 的修改版。**
+> 原项目的安装命令是
+> `curl -fsSL https://raw.githubusercontent.com/BeacherZ/cdt-management/main/install.sh | bash`，
+> 本仓库在它的基础上加了「本机流量上报」，并关掉了对上游 releases 的更新检查。
+> 改动清单见 [`docs/local-traffic.md`](docs/local-traffic.md) 与文末「本分支改了什么」。
 
 **Docker 搭建的网页管理面板：阿里云 CDT 实例的单机保活 + 多机联合换班 + 多机流量均衡 + DDNS + 通知。**
 
@@ -326,3 +332,37 @@ Bot Token 填了没反应？整串原样粘贴（如 `123456789:AAH…`），冒
 ## ⭐ Show your support
 
 如果这个项目对你有帮助，请给它一个 ⭐️！
+
+---
+
+## 本分支改了什么
+
+相对上游 `main`，只有三处改动，其余逻辑一行没动：
+
+1. **本机流量上报**：新增 `POST /api/v1/local-traffic`（凭 `X-Traffic-Token`）、
+   `local_traffic` 表、`scripts/cdt-agent.sh` 与 `scripts/install-cdt-agent.sh`。
+   机器上跑一个每分钟上报的小 agent，面板就能拿到分钟级的当月流量，不必等阿里云
+   接口那几个小时。
+2. **两个开关**：实例编辑弹窗里多了「流量来源」（阿里云接口 / 本机上报）和
+   「计费口径」（上行下行取大 / 上下行相加）。默认仍是原来的行为：走阿里云接口、
+   取大。选了「本机上报」而读数缺失或过期时，判为「不可用」而不是 0 —— 0 会被当成
+   「没跑流量」，把流量保护悄悄关掉。
+3. **关掉更新检查**：关于页不再请求 `api.github.com`，「检查更新」只回显当前版本。
+   服务器装在本地的分支不需要隔空比对上游版本。
+
+详细文档：[`docs/local-traffic.md`](docs/local-traffic.md)
+
+### 装法
+
+和上游一样，换成本仓库的地址即可：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/<你的账号>/cdt-management/main/install.sh | bash
+```
+
+机器端（只给需要踩边的那一两台装）：
+
+```bash
+CDT_TRAFFIC_TOKEN=<面板给的 token> CDT_INSTANCE_ID=<实例 ID> \
+  bash <(curl -fsSL https://<你的域名>/dl/install-cdt-agent.sh)
+```
