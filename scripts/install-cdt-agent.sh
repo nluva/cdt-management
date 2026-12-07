@@ -60,7 +60,7 @@ done
 
 # 2. agent 本体
 say "下载 cdt-agent.sh"
-curl -fsSL "$BASE/dl/cdt-agent.sh" -o /usr/local/bin/cdt-agent.sh
+curl -fsSL "$BASE/agent.sh" -o /usr/local/bin/cdt-agent.sh
 chmod +x /usr/local/bin/cdt-agent.sh
 
 # 3. 配置
