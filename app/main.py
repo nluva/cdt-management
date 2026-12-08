@@ -150,12 +150,18 @@ def run() -> None:
     import uvicorn
 
     # 直接传 app 对象，避免 uvicorn 再 import 一次 app.main（那样会重复建 app、重复初始化）
+    # proxy_headers：反代（nginx/caddy）传进来的 X-Forwarded-Proto 要认，
+    # 否则 request.base_url 永远是 http，生成的安装命令会漏掉 https 也错带 CDT_INSECURE。
+    # 默认只信 127.0.0.1，但经 docker -p 转发后源地址是网桥网关，所以这里放开，
+    # 前提是别把容器端口直接暴露公网（compose 里绑 127.0.0.1）。
     uvicorn.run(
         app,
         host=settings.LISTEN_HOST,
         port=settings.LISTEN_PORT,
         log_level=os.environ.get("CDT_LOG_LEVEL", "info").lower(),
         access_log=False,
+        proxy_headers=True,
+        forwarded_allow_ips=os.environ.get("CDT_FORWARDED_ALLOW_IPS", "*"),
     )
 
 
