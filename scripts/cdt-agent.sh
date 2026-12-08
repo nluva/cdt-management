@@ -2,6 +2,9 @@
 # cdt-agent.sh —— 把本机当月出口流量上报给 CDT 面板
 #
 # 通常不用手工跑，装 install-cdt-agent.sh 时会配好 cron（每分钟一次）。
+#
+# 面板地址可以用域名，也可以直接用 IP:端口（http://1.2.3.4:8282）；
+# 没有证书时加 CDT_INSECURE=1，上报会带 curl -k（token 会明文过网）。
 # 想手动试一次：. /etc/default/cdt-agent; cdt-agent.sh
 set -euo pipefail
 
@@ -46,6 +49,7 @@ if [ -n "${CDT_TRAFFIC_TOKEN:-}" ] && [ -n "${CDT_INSTANCE_ID:-}" ]; then
 CDT_REPORTER_URL=$REPORTER
 CDT_TRAFFIC_TOKEN=$CDT_TRAFFIC_TOKEN
 CDT_INSTANCE_ID=$CDT_INSTANCE_ID
+CDT_INSECURE=${CDT_INSECURE:-0}
 EOF
     chmod 600 "$ENV_FILE"
 
@@ -111,7 +115,12 @@ RX=${RX:-0}
 TX=${TX:-0}
 bytes=$(( RX > TX ? RX : TX ))
 
-curl -fsS -m 10 -X POST "$REPORTER_URL/api/v1/local-traffic" \
+# 面板没有证书（比如直接用 IP 访问、或自签）时可以 CDT_INSECURE=1 关掉校验；
+# 代价是 token 明文过网，只在信任的内网里这么用。
+CURL_TLS=""
+[ "${CDT_INSECURE:-0}" = "1" ] && CURL_TLS="-k"
+
+curl -fsS $CURL_TLS -m 10 -X POST "$REPORTER_URL/api/v1/local-traffic" \
     -H "X-Traffic-Token: $TOKEN" \
     -H "Content-Type: application/json" \
     -d "{\"instance_id\":\"$INSTANCE_ID\",\"month\":\"$month\",\"rx\":$RX,\"tx\":$TX,\"bytes\":$bytes}" >/dev/null
