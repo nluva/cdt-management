@@ -694,9 +694,12 @@ def register(app: FastAPI) -> None:
         raw = (
             f"https://raw.githubusercontent.com/{settings.REPO}/main/scripts/cdt-agent.sh"
         )
+        # 面板自己没域名/没证书时（用 http 访问），命令里自动带上 CDT_INSECURE=1，
+        # 免得用户对着 IP 跑一条 https 命令直接失败。
+        insecure = "CDT_INSECURE=1 " if base.startswith("http://") else ""
         command = (
             f"curl -fsSL {raw} | "
-            f"CDT_TRAFFIC_TOKEN={_lt.TOKEN} CDT_INSTANCE_ID={instance_id} "
+            f"{insecure}CDT_TRAFFIC_TOKEN={_lt.TOKEN} CDT_INSTANCE_ID={instance_id} "
             f"CDT_REPORTER_URL={base} bash"
         )
         return {
