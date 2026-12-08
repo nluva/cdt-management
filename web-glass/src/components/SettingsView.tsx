@@ -355,6 +355,22 @@ export default function SettingsView({ settings, onSaved, onDirtyChange }: Props
                     </div>
                   </div>
                   <div className="field">
+                    <label htmlFor="publicBase">面板对外地址</label>
+                    <input
+                      id="publicBase"
+                      className="input"
+                      value={form.public_base_url}
+                      placeholder="https://cdt.example.com（留空则按当前访问地址）"
+                      onChange={(event) =>
+                        patch((draft) => (draft.public_base_url = event.target.value))
+                      }
+                    />
+                    <div className="hint">
+                      生成机器端安装命令时用这个地址。留空表示用你当前打开面板的地址；填了就一直用它，
+                      适合面板挂在反代后面、或你习惯用内网地址登录的情况。
+                    </div>
+                  </div>
+                  <div className="field">
                     <label htmlFor="tz">
                       <Globe2 size={12} /> 时区
                     </label>

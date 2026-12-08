@@ -690,7 +690,8 @@ def register(app: FastAPI) -> None:
         if not server:
             raise ValueError("服务器不存在")
         instance_id = str(server.get("instance_id") or "")
-        base = str(request.base_url).rstrip("/")
+        # 优先用设置里填的对外地址；没填才按当前请求推导
+        base = (repo.get_settings().get("public_base_url") or str(request.base_url)).rstrip("/")
         raw = (
             f"https://raw.githubusercontent.com/{settings.REPO}/main/scripts/cdt-agent.sh"
         )
@@ -1221,6 +1222,8 @@ def register(app: FastAPI) -> None:
             "skin": config.get("skin") or "classic",
             "timezone": config.get("timezone"),
             "traffic_threshold_pct": config.get("traffic_threshold_pct"),
+            # 生成安装命令时用的对外地址；留空则由当前请求推导
+            "public_base_url": config.get("public_base_url") or "",
             "reconcile_interval": config.get("reconcile_interval"),
             "reconcile_offset": config.get("reconcile_offset") or "0",
             "billing_enabled": config.get("billing_enabled", "1") == "1",
@@ -1294,6 +1297,12 @@ def register(app: FastAPI) -> None:
                 updates[key] = "1" if value else "0"
 
         put_str("timezone", payload.get("timezone"))
+        # 面板对外地址：允许留空（回退到当前访问地址）。给了就必须是 http(s)://
+        if payload.get("public_base_url") is not None:
+            base_url = str(payload["public_base_url"]).strip().rstrip("/")
+            if base_url and not base_url.startswith(("http://", "https://")):
+                raise ValueError("面板地址要以 http:// 或 https:// 开头")
+            updates["public_base_url"] = base_url
         # 外观：只有这三档。存进别的值会让前端 resolveTheme 落到默认浅色，
         # 设置页却显示成空 —— 在入口挡掉更诚实
         theme = payload.get("theme")

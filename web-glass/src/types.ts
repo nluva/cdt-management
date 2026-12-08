@@ -267,6 +267,8 @@ export type Settings = {
   skin: SkinMode
   timezone: string
   traffic_threshold_pct: string
+  /** 面板对外地址（生成安装命令用），留空则由当前访问地址推导 */
+  public_base_url: string
   reconcile_interval: string
   reconcile_offset: string
   billing_enabled: boolean
