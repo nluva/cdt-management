@@ -4,13 +4,14 @@
 #   CDT_TRAFFIC_TOKEN=xxxxx CDT_INSTANCE_ID=i-xxxxx bash install-cdt-agent.sh
 #
 # 可选环境变量：
-#   CDT_REPORTER_URL   面板地址，默认 https://cdt.nluva.com
+#   CDT_REPORTER_URL   面板地址（必填，如 https://panel.example.com）
 #   CDT_IFACE          指定网卡（默认自动取第一块非 lo）
 #
 # 做完三件事：装 vnstat、写 /usr/local/bin/cdt-agent.sh、配 cron 每分钟上报一次。
 set -euo pipefail
 
-REPORTER_URL="${CDT_REPORTER_URL:-https://cdt.nluva.com}"
+REPORTER_URL="${CDT_REPORTER_URL:-}"
+[ -n "$REPORTER_URL" ] || { echo "缺少 CDT_REPORTER_URL（面板地址）" >&2; exit 1; }
 # agent 正文优先从面板自己取（面板有 /agent.sh），也可用 CDT_BASE 指到别处
 BASE="${CDT_BASE:-$REPORTER_URL}"
 TOKEN="${CDT_TRAFFIC_TOKEN:-}"
@@ -23,7 +24,7 @@ if [ -z "$TOKEN" ] || [ -z "$INSTANCE_ID" ]; then
   CDT_TRAFFIC_TOKEN=<面板给的 token> CDT_INSTANCE_ID=<阿里云实例 ID> bash install-cdt-agent.sh
 
 可选：
-  CDT_REPORTER_URL=https://cdt.nluva.com
+  CDT_REPORTER_URL=https://panel.example.com
   CDT_IFACE=eth0
 EOF
     exit 1

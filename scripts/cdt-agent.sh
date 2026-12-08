@@ -68,7 +68,9 @@ if [ -r /etc/default/cdt-agent ]; then
     . /etc/default/cdt-agent
 fi
 
-REPORTER_URL="${CDT_REPORTER_URL:-https://cdt.nluva.com}"
+REPORTER_URL="${CDT_REPORTER_URL:-}"
+[ -n "$REPORTER_URL" ] || { echo "缺少 CDT_REPORTER_URL（面板地址，如 https://panel.example.com 或 http://1.2.3.4:8282）" >&2; exit 1; }
+REPORTER_URL="${REPORTER_URL%/}"
 TOKEN="${CDT_TRAFFIC_TOKEN:-}"
 INSTANCE_ID="${CDT_INSTANCE_ID:-}"
 IFACE="${CDT_IFACE:-}"
