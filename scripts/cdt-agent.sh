@@ -130,8 +130,23 @@ case "$PROBE" in
         ;;
 esac
 
-curl -fsS $CURL_TLS -m 10 -X POST "$REPORTER_URL/api/v1/local-traffic" \
-    -H "X-Traffic-Token: $TOKEN" \
-    -H "Content-Type: application/json" \
-    -d "{\"instance_id\":\"$INSTANCE_ID\",\"month\":\"$month\",\"rx\":$RX,\"tx\":$TX,\"bytes\":$bytes}" >/dev/null \
-    || { echo "上报失败：$REPORTER_URL（检查面板地址、token、CDT_INSECURE）" >&2; exit 1; }
+post_once() {
+    curl -fsS $CURL_TLS -m 10 -X POST "$REPORTER_URL/api/v1/local-traffic" \
+        -H "X-Traffic-Token: $TOKEN" \
+        -H "Content-Type: application/json" \
+        -d "{\"instance_id\":\"$INSTANCE_ID\",\"month\":\"$month\",\"rx\":$RX,\"tx\":$TX,\"bytes\":$bytes}" >/dev/null
+}
+
+# 三种地址都要能连：https 域名、http 域名（会被 301 到 https，上面已处理）、IP + 自签。
+# 遇到证书问题（curl 退出码 60）就自动退回 -k 再试一次，不必让用户自己去加 CDT_INSECURE。
+if ! post_once; then
+    rc=$?
+    if [ "$rc" = "60" ] && [ -z "$CURL_TLS" ]; then
+        echo "证书校验失败，改用 -k 重试：$REPORTER_URL" >&2
+        CURL_TLS="-k"
+        post_once || { echo "上报失败：$REPORTER_URL（检查面板地址与 token）" >&2; exit 1; }
+    else
+        echo "上报失败：$REPORTER_URL（检查面板地址、token、CDT_INSECURE）" >&2
+        exit 1
+    fi
+fi
