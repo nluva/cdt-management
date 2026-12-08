@@ -2,7 +2,7 @@
 
 > **这是 [`BeacherZ/cdt-management`](https://github.com/BeacherZ/cdt-management) 的修改版。**
 > 原项目的安装命令是
-> `curl -fsSL https://raw.githubusercontent.com/BeacherZ/cdt-management/main/install.sh | bash`，
+> `curl -fsSL https://raw.githubusercontent.com/nluva/cdt-management/main/install.sh | bash`，
 > 本仓库在它的基础上加了「本机流量上报」，并关掉了对上游 releases 的更新检查。
 > 改动清单见 [`docs/local-traffic.md`](docs/local-traffic.md) 与文末「本分支改了什么」。
 
@@ -171,13 +171,13 @@
 ### 方式一：一键脚本（最省事）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BeacherZ/cdt-management/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/nluva/cdt-management/main/install.sh | bash
 ```
 
 内部走方式三的 `docker run`；没装 Docker 会自动装。换端口或目录加环境变量：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BeacherZ/cdt-management/main/install.sh | PORT=18282 DIR=/srv/cdt bash
+curl -fsSL https://raw.githubusercontent.com/nluva/cdt-management/main/install.sh | PORT=18282 DIR=/srv/cdt bash
 ```
 
 **升级**：重跑同一条命令。已是最新就不动容器，有新版本才重建，数据不动。
@@ -240,10 +240,10 @@ Windows 挂载路径写成 `-v D:/docker/cdt-management:/data`。
 
 ```bash
 # 只删本项目（容器、镜像和数据目录一起删）
-curl -fsSL https://raw.githubusercontent.com/BeacherZ/cdt-management/main/install.sh | UNINSTALL=1 bash
+curl -fsSL https://raw.githubusercontent.com/nluva/cdt-management/main/install.sh | UNINSTALL=1 bash
 
 # 连 Docker 一起卸（本机所有容器和镜像都会没）
-curl -fsSL https://raw.githubusercontent.com/BeacherZ/cdt-management/main/install.sh | UNINSTALL=docker bash
+curl -fsSL https://raw.githubusercontent.com/nluva/cdt-management/main/install.sh | UNINSTALL=docker bash
 ```
 
 两条都会再确认一次 `yes`。

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CDT-Management 一键安装（内部走 docker run，不需要 docker compose 插件）
 #
-#   curl -fsSL https://raw.githubusercontent.com/BeacherZ/cdt-management/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/nluva/cdt-management/main/install.sh | bash
 #
 # 可覆盖的变量：
 #   PORT=18282            宿主机端口，默认 8282
