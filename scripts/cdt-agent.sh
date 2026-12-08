@@ -53,12 +53,60 @@ CDT_INSECURE=${CDT_INSECURE:-0}
 EOF
     chmod 600 "$ENV_FILE"
 
-    echo "==> 配置 cron（每分钟一次）"
+    # 定时器：优先 crontab；机器上没有 cron（精简镜像常见）就装一个，
+    # 装不上就退回 systemd timer —— 两条路都不通才算失败。
     LINE='* * * * * . /etc/default/cdt-agent; /usr/local/bin/cdt-agent.sh >/dev/null 2>&1'
-    { crontab -l 2>/dev/null | grep -v 'cdt-agent.sh' || true; echo "$LINE"; } | crontab -
-    if ! pgrep -x cron >/dev/null 2>&1 && ! pgrep -x crond >/dev/null 2>&1; then
-        systemctl enable --now cron >/dev/null 2>&1 || systemctl enable --now crond >/dev/null 2>&1 || true
+    echo "==> 配置每分钟上报"
+    installed=""
+    if ! command -v crontab >/dev/null 2>&1; then
+        echo "    - 没有 crontab，先试着装 cron"
+        if command -v apt-get >/dev/null 2>&1; then
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cron >/dev/null 2>&1 || true
+        elif command -v dnf >/dev/null 2>&1; then
+            dnf install -y -q cronie >/dev/null 2>&1 || true
+        elif command -v apk >/dev/null 2>&1; then
+            apk add --no-cache dcron >/dev/null 2>&1 || true
+        fi
     fi
+    if command -v crontab >/dev/null 2>&1; then
+        { crontab -l 2>/dev/null | grep -v 'cdt-agent.sh' || true; echo "$LINE"; } | crontab - \
+            && installed="cron"
+        if ! pgrep -x cron >/dev/null 2>&1 && ! pgrep -x crond >/dev/null 2>&1; then
+            systemctl enable --now cron >/dev/null 2>&1 || systemctl enable --now crond >/dev/null 2>&1 || true
+        fi
+    fi
+
+    if [ -z "$installed" ]; then
+        if command -v systemctl >/dev/null 2>&1; then
+            echo "    - 没有 cron，改用 systemd timer"
+            cat >/etc/systemd/system/cdt-agent.service <<'UNIT'
+[Unit]
+Description=CDT 本机流量上报
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/cdt-agent
+ExecStart=/usr/local/bin/cdt-agent.sh
+UNIT
+            cat >/etc/systemd/system/cdt-agent.timer <<'UNIT'
+[Unit]
+Description=每分钟上报一次本机流量
+
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=60
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target
+UNIT
+            systemctl daemon-reload >/dev/null 2>&1 || true
+            systemctl enable --now cdt-agent.timer >/dev/null 2>&1 && installed="systemd-timer"
+        fi
+    fi
+
+    [ -n "$installed" ] || { echo "定时器装不上（既没有 cron，也没有 systemd）。请手动把这条加进定时任务：$LINE" >&2; exit 1; }
+    echo "    - 已用：$installed"
     echo "==> 安装完成，下面立刻上报一次"
 fi
 
