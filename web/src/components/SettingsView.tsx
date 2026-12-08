@@ -15,7 +15,7 @@ import {
   TriangleAlert,
   UserRound,
 } from 'lucide-react'
-import { SLOW_TIMEOUT_MS, post } from '../api'
+import { SLOW_TIMEOUT_MS, fetchLatestRelease, post } from '../api'
 import type { Settings } from '../types'
 import { Segmented, Switch } from './ui'
 
@@ -1016,17 +1016,28 @@ export default function SettingsView({ settings, onSaved, onDirtyChange }: Props
 }
 
 function AboutPanel({ repo, version }: { repo: string; version: string }) {
-  // 本分支关掉了对上游 releases 的更新检查：不联网、不比对，
-  // 「检查更新」只回一次当前版本（永远显示「已是最新」）。
-  // 想恢复原行为：把下面 check 里换回 fetchLatestRelease(repo)。
+  // 检查更新：只查本仓库的 release（见 api.fetchLatestRelease）
   const [latest, setLatest] = useState(version)
   const [busy, setBusy] = useState(false)
-  const [error] = useState('')
+  const [error, setError] = useState('')
 
   async function check() {
     setBusy(true)
-    setLatest(version)
-    setBusy(false)
+    setError('')
+    try {
+      const tag = await fetchLatestRelease(repo)
+      if (!tag) {
+        setError('没查到发布版本（可能还没发过 release，或网络取不到）')
+        setLatest(version)
+      } else {
+        setLatest(tag)
+      }
+    } catch {
+      setError('检查更新失败')
+      setLatest(version)
+    } finally {
+      setBusy(false)
+    }
   }
 
   useEffect(() => {

@@ -91,10 +91,21 @@ export function del<T>(path: string, timeoutMs?: number): Promise<T> {
 }
 
 /**
- * 本分支关掉了更新检查：不再请求 GitHub releases。
- * 保留这个函数只是为了让调用点不用大改；返回空串表示「没有更新」。
- * 恢复原行为：把函数体换回 fetch(`https://api.github.com/repos/${repo}/releases/latest`)。
+ * 取本仓库最新的 release tag（不带 v 前缀）。
+ * 只查 nluva/cdt-management 自己的 release，跟上游没有关系；
+ * 取不到（没发过版 / 超时 / 限流）时返回空串，调用方按「未知」处理。
  */
-export async function fetchLatestRelease(_repo: string): Promise<string> {
-  return ''
+export async function fetchLatestRelease(repo: string): Promise<string> {
+  if (!repo) return ''
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) return ''
+    const body = (await res.json()) as { tag_name?: string }
+    return String(body.tag_name || '').replace(/^v/, '')
+  } catch {
+    return ''
+  }
 }
