@@ -120,7 +120,18 @@ bytes=$(( RX > TX ? RX : TX ))
 CURL_TLS=""
 [ "${CDT_INSECURE:-0}" = "1" ] && CURL_TLS="-k"
 
+# 面板用 http 打开、又被 301 到 https 时，直接 POST 会被跳转吞掉（curl 默认不跟随，
+# 跟随也会把 POST 降级成 GET）。先探一次最终地址，之后按最终地址发。
+PROBE=$(curl -sS $CURL_TLS -m 10 -o /dev/null -w '%{url_effective}' -L \
+    "$REPORTER_URL/api/v1/system/init-status" 2>/dev/null || true)
+case "$PROBE" in
+    http*//*)
+        REPORTER_URL="${PROBE%/api/v1/system/init-status}"
+        ;;
+esac
+
 curl -fsS $CURL_TLS -m 10 -X POST "$REPORTER_URL/api/v1/local-traffic" \
     -H "X-Traffic-Token: $TOKEN" \
     -H "Content-Type: application/json" \
-    -d "{\"instance_id\":\"$INSTANCE_ID\",\"month\":\"$month\",\"rx\":$RX,\"tx\":$TX,\"bytes\":$bytes}" >/dev/null
+    -d "{\"instance_id\":\"$INSTANCE_ID\",\"month\":\"$month\",\"rx\":$RX,\"tx\":$TX,\"bytes\":$bytes}" >/dev/null \
+    || { echo "上报失败：$REPORTER_URL（检查面板地址、token、CDT_INSECURE）" >&2; exit 1; }
