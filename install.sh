@@ -256,9 +256,18 @@ mkdir -p "$DIR"
 chown -R 10001:10001 "$DIR" 2>/dev/null ||
     warn "改不了 $DIR 的属主，交给容器自己处理；若仍报权限错误，手动执行：sudo chown -R 10001:10001 $DIR"
 
+# 宿主机 /etc/resolv.conf 里一条 nameserver 都没有时，Docker 生成的容器 resolv.conf 也是空的，
+# 容器里查不了任何域名（阿里云接口直接 name resolution 失败）。这种机器上给容器指定公共 DNS。
+DNS_ARGS=()
+if ! grep -q '^nameserver' /etc/resolv.conf 2>/dev/null; then
+    DNS_ARGS=(--dns 223.5.5.5 --dns 1.1.1.1)
+    warn "宿主机没有可用的 nameserver，容器将使用 223.5.5.5 / 1.1.1.1"
+fi
+
 say "启动容器"
 if ! docker run -d --name "$NAME" --restart unless-stopped \
     --init \
+    "${DNS_ARGS[@]}" \
     --log-opt max-size=10m --log-opt max-file=3 \
     -p "${PORT}:8080" \
     -e TZ=Asia/Shanghai \
