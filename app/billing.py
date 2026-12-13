@@ -138,6 +138,14 @@ def refresh_server(server_id: int, *, force: bool = False) -> dict[str, Any] | N
         errors.append(str(exc))
         log.warning("实例账单查询失败 server=%s: %s", server_id, exc)
 
+    billed: float | None = None
+    try:
+        acct_bill = aliyun.get_account_bill(server, cycle, force=force)
+        billed = float(acct_bill.get("total") or 0)
+        currency = currency or str(acct_bill.get("currency") or "")
+    except Exception as exc:  # noqa: BLE001
+        log.warning("已出账金额查询失败 server=%s: %s", server_id, exc)
+
     try:
         wallet = aliyun.get_account_balance(server, force=force)
         currency = str(wallet.get("currency") or "")
@@ -169,6 +177,7 @@ def refresh_server(server_id: int, *, force: bool = False) -> dict[str, Any] | N
         server_id,
         monthly_cost=cost,
         balance=balance,
+        billed=billed,
         currency=currency,
         cycle=cycle if cost is not None else "",
         error=error_text,
@@ -177,6 +186,7 @@ def refresh_server(server_id: int, *, force: bool = False) -> dict[str, Any] | N
     return {
         "monthly_cost": cost,
         "balance": balance,
+        "billed": billed,
         "currency": currency,
         "cycle": cycle,
         "error": error_text,
@@ -352,11 +362,13 @@ def summary_of(server: dict[str, Any], config: dict[str, str] | None = None) -> 
     """
     cost = server.get("monthly_cost")
     balance = server.get("balance_amount")
+    billed = server.get("billed_amount")
     cycle = str(server.get("billing_cycle") or "")
     now_cycle = current_cycle(config)
     return {
         "monthly_cost": float(cost) if cost is not None else None,
         "balance": float(balance) if balance is not None else None,
+        "billed": float(billed) if billed is not None else None,
         "currency": str(server.get("billing_currency") or "") or "CNY",
         "cycle": cycle,
         "stale": bool(cycle) and cycle != now_cycle,

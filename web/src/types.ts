@@ -358,6 +358,7 @@ export function emptyServer(): Server {
     billing: {
       monthly_cost: null,
       balance: null,
+      billed: null,
       currency: 'CNY',
       cycle: '',
       stale: false,

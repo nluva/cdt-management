@@ -319,6 +319,10 @@ export default function DashboardView({
                             <em>余额</em>
                             {money(server.billing.balance, server.billing.currency)}
                           </span>
+                          <span title="本月已出账（阿里云确认出账的部分）">
+                            <em>已出账</em>
+                            {money(server.billing.billed, server.billing.currency)}
+                          </span>
                         </div>
                       </td>
                       <td data-label="流量">

@@ -179,7 +179,7 @@ SERVER_COLUMNS = (
     "id, label, access_key_id, access_key_secret, region_id, site, instance_id, "
     "quota_gb, threshold_gb, remark, traffic_used, instance_status, stop_mode, stopped_mode, "
     "public_ip, traffic_checked_at, status_checked_at, monthly_cost, balance_amount, "
-    "billing_currency, billing_cycle, billing_updated_at, billing_error, created_at, sort_order, traffic_source, traffic_calc"
+    "billing_currency, billing_cycle, billing_updated_at, billing_error, billed_amount, created_at, sort_order, traffic_source, traffic_calc"
 )
 
 # 站点取值只有两个；其余一律归一到中国站，避免脏数据流到 endpoint 解析里
@@ -495,6 +495,7 @@ def update_server_billing(    server_id: int,
     *,
     monthly_cost: float | None = None,
     balance: float | None = None,
+    billed: float | None = None,
     currency: str = "",
     cycle: str = "",
     error: str = "",
@@ -513,6 +514,9 @@ def update_server_billing(    server_id: int,
     if balance is not None:
         sets.append("balance_amount=?")
         params.append(float(balance))
+    if billed is not None:
+        sets.append("billed_amount=?")
+        params.append(float(billed))
     if currency:
         sets.append("billing_currency=?")
         params.append(str(currency))

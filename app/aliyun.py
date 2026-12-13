@@ -333,6 +333,47 @@ def get_account_balance(account: dict, force: bool = False) -> dict[str, Any]:
     return dict(value)
 
 
+def get_account_bill(account: dict, cycle: str, force: bool = False) -> dict[str, Any]:
+    """账期（YYYY-MM）内「已出账」金额：BSS QueryAccountBill 的账单总览逐项累加。
+
+    与 get_instance_bill 的区别：那边是实时累计的应付金额（含今天还没出账的），
+    这边是阿里云已经确认出账、可以开票的部分，通常 T+1 起才有数。
+    """
+    if settings.DRY_RUN:
+        return {"total": 0.0, "currency": "", "count": 0, "site": str(account.get("site") or "china")}
+
+    key = ("account_bill", _cache_key(account), cycle)
+    now = time.time()
+    with _balance_lock:
+        cached = _bill_cache.get(key)
+        if cached and not force and now - cached[0] < BALANCE_TTL:
+            return dict(cached[1])
+
+    try:
+        data, site = _bss_with_site_fallback(
+            account, "QueryAccountBill",
+            {"BillingCycle": cycle, "PageNum": 1, "PageSize": 300},
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise AliyunError(f"已出账金额查询失败：{brief_error(exc)}") from exc
+
+    payload = (data or {}).get("Data") or {}
+    items = (payload.get("Items") or {}).get("Item") or []
+    total = 0.0
+    currency = ""
+    for it in items:
+        try:
+            total += float(it.get("PretaxAmount") or 0)
+        except (TypeError, ValueError):
+            pass
+        currency = currency or str(it.get("Currency") or "")
+    value = {"total": total, "currency": currency, "count": len(items), "site": site}
+
+    with _balance_lock:
+        _bill_cache[key] = (now, value)
+    return dict(value)
+
+
 def get_instance_bill(account: dict, cycle: str) -> dict[str, Any]:
     """某台实例在指定账期（YYYY-MM）的税前消费合计。
 

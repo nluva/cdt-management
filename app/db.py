@@ -417,6 +417,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         "dns_records": {
             "sort_order": "INTEGER NOT NULL DEFAULT 0",
         },
+        "servers": {
+            "billed_amount": "REAL",
+        },
         "flags": {
             "value": "INTEGER NOT NULL DEFAULT 0",
         },
