@@ -27,6 +27,8 @@ export type Billing = {
   monthly_cost: number | null
   /** 账户可用额度；null = 还没查到 */
   balance: number | null
+  /** 本月已出账（阿里云确认出账的部分）；null = 还没查到 */
+  billed: number | null
   currency: string
   /** 账单所属账期 YYYY-MM */
   cycle: string
