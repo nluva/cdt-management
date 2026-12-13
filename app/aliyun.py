@@ -238,6 +238,7 @@ BALANCE_TTL = 6 * 3600
 
 # key: sha256(ak:site) 前 20 位 —— 不把明文 AccessKey 留在内存字典的键里
 _balance_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+_bill_cache: dict[tuple, tuple[float, dict[str, Any]]] = {}
 _balance_lock = threading.Lock()
 
 
