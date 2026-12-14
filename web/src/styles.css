@@ -1947,19 +1947,16 @@ input[type='number']::-webkit-inner-spin-button {
    列表视图那个 compact 变体不套这条——它是表格里的一列，要按列左对齐。 */
 .cost-row:not(.compact) {
   display: grid;
-  /* 四格：本月贴左、余额与已出账居中成组、尾部（告警 + 刷新）贴右 */
-  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
-  column-gap: 8px;
+  /* 三格等宽：本月 / 余额 / 已出账 各自对齐成一列，尾部（告警 + 刷新）贴右 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  column-gap: 10px;
   justify-content: initial;
 }
 
-.cost-row:not(.compact) > .cost-item:first-child {
-  justify-self: start;
-}
-
+.cost-row:not(.compact) > .cost-item:first-child,
 .cost-row:not(.compact) > .cost-item:nth-child(2),
 .cost-row:not(.compact) > .cost-item:nth-child(3) {
-  justify-self: center;
+  justify-self: start;
 }
 
 .cost-row:not(.compact) > .cost-tail {
