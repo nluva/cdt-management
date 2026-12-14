@@ -670,6 +670,12 @@ function CostRow({
             {balanceText(billing)}
           </b>
         </span>
+        <span className="cost-item" title="本月已出账（阿里云确认出账的部分）">
+          <span className="cost-key">已出账</span>
+          <b className={billing.billed === null ? 'dim' : ''}>
+            {money(billing.billed, billing.currency)}
+          </b>
+        </span>
         {failed && (
           <AlertTriangle
             size={11}
@@ -703,6 +709,12 @@ function CostRow({
         <span className="cost-key">余额</span>
         <b className={billing.balance === null ? 'dim' : ''}>
           {balanceText(billing)}
+        </b>
+      </span>
+      <span className="cost-item" title="本月已出账（阿里云确认出账的部分）">
+        <span className="cost-key">已出账</span>
+        <b className={billing.billed === null ? 'dim' : ''}>
+          {money(billing.billed, billing.currency)}
         </b>
       </span>
       {/* 尾部：告警图标和刷新按钮合成一格，贴着右边缘，余额才好落在正中间 */}
