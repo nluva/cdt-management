@@ -1947,8 +1947,9 @@ input[type='number']::-webkit-inner-spin-button {
    列表视图那个 compact 变体不套这条——它是表格里的一列，要按列左对齐。 */
 .cost-row:not(.compact) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  column-gap: 12px;
+  /* 四格：本月贴左、余额与已出账居中成组、尾部（告警 + 刷新）贴右 */
+  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+  column-gap: 8px;
   justify-content: initial;
 }
 
@@ -1956,7 +1957,8 @@ input[type='number']::-webkit-inner-spin-button {
   justify-self: start;
 }
 
-.cost-row:not(.compact) > .cost-item:nth-child(2) {
+.cost-row:not(.compact) > .cost-item:nth-child(2),
+.cost-row:not(.compact) > .cost-item:nth-child(3) {
   justify-self: center;
 }
 
@@ -1987,8 +1989,9 @@ input[type='number']::-webkit-inner-spin-button {
 .cost-item {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
+  white-space: nowrap;
 }
 
 .cost-key {
@@ -2513,7 +2516,17 @@ input[type='number']::-webkit-inner-spin-button {
 
 .cost-row.compact {
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 6px;
+}
+
+/* 实例管理里那三个数（本月 / 余额 / 已出账）挤着放，别把刷新按钮顶下去 */
+.cost-row.compact .cost-key {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+.cost-row.compact .cost-item b {
+  font-size: 12px;
 }
 
 /* 半屏 / 平板：列宽交给内容自己算，装不下就在卡片里横滑，绝不切文本。
